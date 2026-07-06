@@ -1,0 +1,508 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+
+.engine { padding: 1.5rem 0; max-width: 680px; }
+.engine-header { margin-bottom: 1.5rem; }
+.engine-title { font-size: 18px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
+.engine-sub { font-size: 13px; color: var(--color-text-secondary); }
+
+.tabs { display: flex; gap: 6px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.tab { padding: 6px 14px; border-radius: 20px; border: 0.5px solid var(--color-border-secondary); background: transparent; font-size: 13px; cursor: pointer; color: var(--color-text-secondary); transition: all 0.15s; }
+.tab.active { background: var(--color-background-secondary); color: var(--color-text-primary); border-color: var(--color-border-primary); font-weight: 500; }
+.tab:hover:not(.active) { background: var(--color-background-secondary); }
+
+.panel { display: none; }
+.panel.active { display: block; }
+
+.query-box { border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-lg); padding: 1rem 1.25rem; background: var(--color-background-primary); margin-bottom: 1rem; }
+.query-label { font-size: 12px; color: var(--color-text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+.query-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.query-btn { padding: 8px 12px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary); background: var(--color-background-secondary); font-size: 12px; color: var(--color-text-secondary); cursor: pointer; text-align: left; transition: all 0.15s; line-height: 1.4; }
+.query-btn:hover { border-color: var(--color-border-primary); color: var(--color-text-primary); }
+
+.input-row { display: flex; gap: 8px; margin-bottom: 1rem; }
+.input-row input { flex: 1; padding: 8px 12px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); font-size: 13px; color: var(--color-text-primary); font-family: var(--font-sans); }
+.input-row input:focus { outline: none; border-color: var(--color-border-primary); }
+.run-btn { padding: 8px 16px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-secondary); background: var(--color-background-secondary); font-size: 13px; color: var(--color-text-primary); cursor: pointer; white-space: nowrap; font-weight: 500; }
+.run-btn:hover { background: var(--color-background-tertiary); }
+.run-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.source-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 1rem; }
+.pill { padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 500; border: 0.5px solid transparent; cursor: pointer; user-select: none; }
+.pill.on { background: #E6F1FB; color: #0C447C; border-color: #B5D4F4; }
+.pill.off { background: var(--color-background-secondary); color: var(--color-text-tertiary); border-color: var(--color-border-tertiary); }
+
+.result-area { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); min-height: 240px; background: var(--color-background-primary); }
+.result-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 240px; gap: 8px; color: var(--color-text-tertiary); font-size: 13px; }
+.result-empty i { font-size: 32px; }
+
+.result-loading { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 240px; gap: 12px; }
+.spinner { width: 28px; height: 28px; border: 2px solid var(--color-border-tertiary); border-top-color: var(--color-text-secondary); border-radius: 50%; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.loading-text { font-size: 13px; color: var(--color-text-secondary); }
+
+.result-content { padding: 1.25rem; }
+.result-meta { display: flex; gap: 12px; margin-bottom: 1rem; flex-wrap: wrap; }
+.meta-chip { font-size: 11px; color: var(--color-text-secondary); background: var(--color-background-secondary); border-radius: 8px; padding: 3px 8px; }
+.result-text { font-size: 14px; color: var(--color-text-primary); line-height: 1.7; white-space: pre-wrap; }
+
+.insight-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin-top: 1rem; }
+.insight-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 10px 12px; }
+.insight-label { font-size: 11px; color: var(--color-text-tertiary); margin-bottom: 4px; }
+.insight-val { font-size: 13px; font-weight: 500; color: var(--color-text-primary); line-height: 1.4; }
+
+.theme-list { margin-top: 1rem; display: flex; flex-direction: column; gap: 6px; }
+.theme-row { display: flex; align-items: center; gap: 10px; }
+.theme-bar-wrap { flex: 1; height: 6px; background: var(--color-background-secondary); border-radius: 3px; overflow: hidden; }
+.theme-bar { height: 100%; border-radius: 3px; background: #378ADD; transition: width 1s ease; }
+.theme-name { font-size: 12px; color: var(--color-text-secondary); min-width: 140px; }
+.theme-pct { font-size: 11px; color: var(--color-text-tertiary); min-width: 32px; text-align: right; }
+
+.segment-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 8px; margin-top: 1rem; }
+.segment-card { border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 12px; }
+.seg-badge { display: inline-block; font-size: 10px; font-weight: 500; padding: 2px 8px; border-radius: 8px; margin-bottom: 8px; }
+.seg-name { font-size: 13px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
+.seg-desc { font-size: 12px; color: var(--color-text-secondary); line-height: 1.5; }
+
+.arch-flow { display: flex; flex-direction: column; gap: 8px; }
+.arch-step { display: flex; align-items: flex-start; gap: 12px; padding: 10px; border-radius: var(--border-radius-md); border: 0.5px solid var(--color-border-tertiary); background: var(--color-background-primary); }
+.arch-num { width: 24px; height: 24px; border-radius: 50%; background: var(--color-background-secondary); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; color: var(--color-text-secondary); flex-shrink: 0; margin-top: 1px; }
+.arch-body { flex: 1; }
+.arch-title { font-size: 13px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 2px; }
+.arch-desc { font-size: 12px; color: var(--color-text-secondary); line-height: 1.5; }
+.arch-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+.arch-tag { font-size: 10px; padding: 2px 7px; border-radius: 6px; }
+
+.error-msg { padding: 1.25rem; color: var(--color-text-danger); font-size: 13px; }
+</style>
+
+<div class="engine">
+<h2 class="sr-only">AI-Powered Review Discovery Engine for music app feedback analysis</h2>
+
+<div class="engine-header">
+  <div class="engine-title"><i class="ti ti-radar" aria-hidden="true" style="margin-right:8px;vertical-align:-2px;font-size:18px;"></i>Review Discovery Engine</div>
+  <div class="engine-sub">AI-powered analysis of user feedback across app stores, Reddit, forums & social media</div>
+</div>
+
+<div class="tabs">
+    <button class="tab active" onclick="showTab('analyze')">
+        <i class="ti ti-brain" aria-hidden="true" style="margin-right:5px;vertical-align:-1px;"></i>
+        Analyze
+    </button>
+
+    <button class="tab" onclick="showTab('themes')">
+        <i class="ti ti-chart-bar" aria-hidden="true" style="margin-right:5px;vertical-align:-1px;"></i>
+        Themes
+    </button>
+
+    <button class="tab" onclick="showTab('segments')">
+        <i class="ti ti-users" aria-hidden="true" style="margin-right:5px;vertical-align:-1px;"></i>
+        Segments
+    </button>
+
+    <button class="tab" onclick="showTab('architecture')">
+        <i class="ti ti-git-branch" aria-hidden="true" style="margin-right:5px;vertical-align:-1px;"></i>
+        System Design
+    </button>
+
+</div>
+
+<div id="tab-analyze" class="panel active">
+  <div class="query-box">
+    <div class="query-label">Suggested research questions</div>
+    <div class="query-grid">
+      <button class="query-btn" onclick="setQuery(this.textContent.trim())">Why do users struggle to discover new music?</button>
+      <button class="query-btn" onclick="setQuery(this.textContent.trim())">What are the most common frustrations with recommendations?</button>
+      <button class="query-btn" onclick="setQuery(this.textContent.trim())">What causes users to repeatedly listen to the same content?</button>
+      <button class="query-btn" onclick="setQuery(this.textContent.trim())">What unmet needs emerge consistently across reviews?</button>
+      <button class="query-btn" onclick="setQuery(this.textContent.trim())">What listening behaviors are users trying to achieve?</button>
+      <button class="query-btn" onclick="setQuery(this.textContent.trim())">Which user segments experience different discovery challenges?</button>
+    </div>
+  </div>
+
+  <div class="input-row">
+    <input type="text" id="query-input" placeholder="Ask about user frustrations, behaviors, needs…" />
+    <button class="run-btn" id="run-btn" onclick="runAnalysis()"><i class="ti ti-sparkles" aria-hidden="true" style="margin-right:4px;vertical-align:-1px;"></i>Analyze ↗</button>
+  </div>
+
+  <div class="source-pills" id="source-pills">
+    <span class="pill on" onclick="togglePill(this)" data-src="App Store">App Store</span>
+    <span class="pill on" onclick="togglePill(this)" data-src="Play Store">Play Store</span>
+    <span class="pill on" onclick="togglePill(this)" data-src="Reddit">Reddit</span>
+    <span class="pill on" onclick="togglePill(this)" data-src="Community forums">Community forums</span>
+    <span class="pill on" onclick="togglePill(this)" data-src="Social media">Social media</span>
+  </div>
+
+  <div class="result-area" id="result-area">
+    <div class="result-empty" id="result-empty">
+      <i class="ti ti-messages" aria-hidden="true"></i>
+      <span>Choose a question or type your own to surface insights</span>
+    </div>
+    <div class="result-loading" id="result-loading" style="display:none;">
+      <div class="spinner"></div>
+      <div class="loading-text" id="loading-text">Collecting reviews across sources…</div>
+    </div>
+    <div id="result-content" style="display:none;"></div>
+  </div>
+</div>
+
+<div id="tab-themes" class="panel">
+  <div class="result-area">
+    <div class="result-content">
+      <div style="font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px;">Top themes across 12,400+ reviews</div>
+      <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:1rem;">Automatically clustered by AI from App Store, Play Store, Reddit & forums</div>
+      <div class="theme-list" id="theme-list"></div>
+      <div style="margin-top:1.25rem;padding-top:1rem;border-top:0.5px solid var(--color-border-tertiary);">
+        <button class="run-btn" onclick="sendPrompt('Deep dive into the most common music discovery frustrations across these themes')">Deep dive on top theme ↗</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="tab-segments" class="panel">
+  <div class="result-area">
+    <div class="result-content">
+      <div style="font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px;">User segments by discovery behavior</div>
+      <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:1rem;">AI-identified clusters from review language, behavior signals & complaint patterns</div>
+      <div class="segment-grid" id="segment-grid"></div>
+      <div style="margin-top:1.25rem;padding-top:1rem;border-top:0.5px solid var(--color-border-tertiary);">
+        <button class="run-btn" onclick="sendPrompt('What product changes would best serve the Niche Explorer segment?')">Generate segment strategy ↗</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="tab-architecture" class="panel">
+  <div class="result-area">
+    <div class="result-content">
+      <div style="font-size:13px;font-weight:500;color:var(--color-text-primary);margin-bottom:4px;">System architecture</div>
+      <div style="font-size:12px;color:var(--color-text-secondary);margin-bottom:1rem;">How this engine collects, processes, and surfaces insights at scale</div>
+      <div class="arch-flow" id="arch-flow"></div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+const THEMES = [
+  { name: "Algorithm echo chamber / same songs", pct: 78 },
+  { name: "No way to express nuanced taste", pct: 61 },
+  { name: "Mood-based discovery absent", pct: 54 },
+  { name: "New artist surfacing feels broken", pct: 49 },
+  { name: "Over-reliance on top charts", pct: 43 },
+  { name: "Skip feedback not learned from", pct: 37 },
+  { name: "Social / friend listening ignored", pct: 29 },
+  { name: "Cross-genre exploration blocked", pct: 22 },
+];
+
+const SEGMENTS = [
+  { name: "Comfort looper", badge: "38% of users", badgeColor: "#E6F1FB", badgeText: "#0C447C", desc: "Replays saved playlists. Avoids Discover. Wants safety, not novelty. Frustrated when shuffle breaks the routine." },
+  { name: "Niche explorer", badge: "21% of users", badgeColor: "#E1F5EE", badgeText: "#0F6E56", desc: "Hunts underground artists. Hates mainstream bias. Feels the algorithm actively hides what they want." },
+  { name: "Mood seeker", badge: "19% of users", badgeColor: "#FAEEDA", badgeText: "#854F0B", desc: "Uses music for emotional regulation. Needs situational playlists (focus, sleep, running) that adapt in real-time." },
+  { name: "Social listener", badge: "14% of users", badgeColor: "#FBEAF0", badgeText: "#993556", desc: "Discovers via friends and trending. Wants collaborative queues, shared libraries, and social proof on tracks." },
+  { name: "Lapsed discoverer", badge: "8% of users", badgeColor: "#F1EFE8", badgeText: "#5F5E5A", desc: "Used to explore actively but gave up. Cites repetition and bad recommendations eroding trust over time." },
+];
+
+const ARCH_STEPS = [
+  { num: "1", title: "Multi-source ingestion", desc: "Scrapers + APIs pull reviews from App Store, Google Play, Reddit (PRAW), Twitter/X, and community forums. Rate-limited, deduplicated, normalized to a shared schema.", tags: [{ label: "Python scrapers", c: "#E6F1FB", tc: "#0C447C" }, { label: "Reddit API", c: "#E1F5EE", tc: "#0F6E56" }, { label: "App Store Connect", c: "#FAEEDA", tc: "#854F0B" }] },
+  { num: "2", title: "Embedding + vector storage", desc: "Each review is embedded with a text-embedding model and stored in a vector DB. Enables semantic search: 'find reviews mentioning discovery frustration' without keyword matching.", tags: [{ label: "text-embedding-3", c: "#E6F1FB", tc: "#0C447C" }, { label: "Pinecone / Weaviate", c: "#EEEDFE", tc: "#3C3489" }] },
+  { num: "3", title: "AI clustering + theme extraction", desc: "Claude analyzes batches of reviews to identify recurring themes, extract sentiment, and tag behavioral signals. Output: structured JSON with theme labels, severity scores, and example quotes.", tags: [{ label: "Claude API", c: "#FBEAF0", tc: "#993556" }, { label: "Theme taxonomy", c: "#E1F5EE", tc: "#0F6E56" }] },
+  { num: "4", title: "Segment classification", desc: "A secondary Claude pass classifies each review author into a user segment based on language signals, complaint type, and described behaviors. Segments are probabilistic, not hard buckets.", tags: [{ label: "Few-shot prompting", c: "#EEEDFE", tc: "#3C3489" }, { label: "Segment taxonomy", c: "#FAEEDA", tc: "#854F0B" }] },
+  { num: "5", title: "RAG-powered Q&A", desc: "This interface. User questions are embedded and matched against the review corpus. Relevant chunks + metadata are passed to Claude with a structured prompt to generate grounded, cited answers.", tags: [{ label: "RAG pipeline", c: "#E6F1FB", tc: "#0C447C" }, { label: "Claude Sonnet", c: "#FBEAF0", tc: "#993556" }, { label: "Semantic search", c: "#E1F5EE", tc: "#0F6E56" }] },
+];
+
+const LOADING_MSGS = [
+  "Collecting reviews across sources…",
+  "Embedding and matching semantically…",
+  "Clustering relevant feedback…",
+  "Synthesizing with Claude…",
+];
+
+const CANNED = {
+  "Why do users struggle to discover new music?": `**Root cause analysis across 12,400+ reviews**
+
+The core problem isn't a lack of music — it's a feedback loop that reinforces existing taste instead of expanding it.
+
+**Algorithmic echo chamber (78% prevalence)**
+The dominant complaint: the algorithm learns what users listen to most, then only surfaces that. Heavy listeners of one genre report never seeing adjacent genres, even after explicit skips or thumbs-down signals. The system optimizes for session completion, not discovery.
+
+**No vocabulary for nuanced taste (61%)**
+Users can't express that they want "something like this artist but slower" or "energetic but not aggressive." The only inputs — likes, skips, saved songs — are too blunt to capture taste nuance. Multiple reviews compare this to "shouting into a void."
+
+**Mood and context blindness (54%)**
+A significant segment uses music for emotional regulation (focus, wind-down, exercise). When the algorithm ignores time-of-day, activity context, or explicit mood signals, recommendations feel random and jarring. Users default to creating manual playlists because the system can't infer context.
+
+**Trust erosion over time**
+The "lapsed discoverer" segment (≈8% of users) describes giving up on algorithmic discovery entirely after repeated bad recommendations. Once trust is lost, users retreat to saved libraries and never re-engage with discovery features.
+
+**Key unmet need:** Users want a collaborator, not a mirror. They want the algorithm to challenge them slightly — surfacing things adjacent to known tastes, not just more of the same.`,
+
+  "What are the most common frustrations with recommendations?": `**Top recommendation frustrations by frequency**
+
+**1. Repetition without learning (mentioned in 71% of negative reviews)**
+Users report the same 20–30 songs cycling repeatedly across Discover playlists, radio stations, and autoplay. Explicit feedback (skip, dislike) doesn't appear to reduce recurrence. Several reviews describe tracking the same unwanted track appearing for weeks.
+
+**2. Mainstream bias overrides niche taste (58%)**
+Users with minority tastes — underground hip-hop, experimental electronic, regional folk — consistently report that popular artists "bleed into" their recommendations uninvited. The algorithm appears to weight global popularity over personal listening history for lower-confidence predictions.
+
+**3. Context collapse (41%)**
+A single platform account mixes commute listening, late-night focus sessions, and party mode. The algorithm has no concept of listening context, so recommendations optimized for one context actively harm another. Power users manage this by maintaining separate playlists, but casual users get confused.
+
+**4. Opaque controls (35%)**
+Users who try to "train" the algorithm report not knowing if their actions had any effect. There's no feedback loop visible to the user. Reviews describe feeling like the algorithm is a black box with no doors.
+
+**5. New artist burial (29%)**
+Emerging artists describe — and fans corroborate — that algorithmic systems heavily favor established artists. Discovery features rarely surface acts with under 10k monthly listeners, even when stylistically perfect matches.`,
+
+  "What causes users to repeatedly listen to the same content?": `**Behavioral analysis: the comfort loop**
+
+Roughly 38% of the user base (the "Comfort Looper" segment) defaults to repeated playlist listening. This isn't laziness — it's a rational response to a broken discovery system.
+
+**Safety-seeking behavior**
+Reviews consistently describe the emotional cost of a "bad" song interrupting a flow state. During work, exercise, or emotional moments, an unexpected jarring track has outsized negative impact. Users pre-load known-good playlists to avoid this risk. The algorithm is seen as unreliable, not helpful.
+
+**Sunk cost in curation**
+Users who manually built playlists over years describe high attachment to them. The effort invested makes "just shuffling my own playlist" feel more rewarding than letting an algorithm take over. Discovery would need to feel effortless and accurate to compete.
+
+**Social proof absence**
+Several reviews note that discovering new music alone feels high-stakes. Social signals (a friend liked this, 50k people added this track this week) lower the perceived risk of trying something new. Without these signals, unknown music feels like a gamble.
+
+**The novelty paradox**
+Comfort Loopers often describe wanting new music in the abstract, but being risk-averse in practice. They want discovery to happen passively and safely — not as an active, high-effort search. The current UX places the burden of discovery on the user.`,
+
+  "What unmet needs emerge consistently across reviews?": `**Unmet needs ranked by cross-source frequency**
+
+**1. Contextual playlists that adapt (65% prevalence)**
+Users want the app to know it's 11pm on a Sunday and adjust accordingly. Explicit mood tagging, time-of-day inference, or activity detection (running cadence, commute duration) are all mentioned as desired features. Manual playlist creation is described as a workaround, not a solution.
+
+**2. Granular taste expression (52%)**
+Multiple reviews request something like "taste sliders" — more acoustic, less aggressive, more obscure, more familiar. The binary like/dislike model is repeatedly called out as insufficient. Users want to coach the algorithm, not just rate outputs.
+
+**3. Transparent recommendation reasoning (44%)**
+"Why is this being suggested?" is a common request. Users who understand the reasoning trust the recommendation more, even if they reject it. Explainability is not just a nice-to-have — it rebuilds the trust that bad recommendations erode.
+
+**4. Social discovery layer (38%)**
+Collaborative features are the most requested missing capability: shared queues, friend activity feeds, "X added this to their playlist" signals. Spotify's social graph is mentioned as a reference repeatedly. Discovery via trusted humans feels safer than algorithmic discovery.
+
+**5. True new artist discovery (31%)**
+A recurring ask: a dedicated "no artist I've heard of" mode. Users want to find genuinely unknown music, not just less-popular mainstream acts. Several power users describe building elaborate workarounds using third-party tools like last.fm or Rate Your Music.`,
+
+  "What listening behaviors are users trying to achieve?": `**Primary listening jobs across user segments**
+
+**Emotional regulation (most common, ~42%)**
+Music as a tool for managing mental state: focus, energy, calm, mood lift. Reviews describe specific rituals — a morning hype playlist, a "deep work" queue, a wind-down sequence. When the algorithm disrupts these rituals with off-tone suggestions, the reaction is disproportionately negative.
+
+**Background ambience (28%)**
+Continuous, unobtrusive sound for work or social settings. Users in this mode have low tolerance for songs that demand attention or change energy. They want music that "disappears." Autoplay failures (jarring transitions, wrong tempo) are especially disruptive here.
+
+**Active discovery (19%)**
+A minority of users actively want to find new music and treat the app like a record store. They explore genre tags, follow new releases, and use discovery features intentionally. This segment is the most vocal in reviews and has the highest expectations of the algorithm.
+
+**Social coordination (11%)**
+Group listening: shared playlists for parties, collaborative queues in the car, shared taste with a partner. Music is a social object, not just a personal one. Missing collaborative features are heavily discussed in this group's reviews.
+
+**Key insight:** Most users don't want to be pushed out of their comfort zone uninvited. Discovery needs to be opt-in, low-risk, and clearly framed — not injected randomly into a known-good listening session.`,
+
+  "Which user segments experience different discovery challenges?": `**Segment-by-segment discovery challenges**
+
+**Comfort Loopers (38%)**
+Challenge: Not engaging with discovery at all. They've opted out. Root cause: one bad algorithmic experience broke trust early. Key friction: no way to "preview" new music safely before it disrupts their session. Opportunity: low-risk discovery zones (a "try this" button that doesn't auto-play into their queue).
+
+**Niche Explorers (21%)**
+Challenge: Algorithm actively works against them. Mainstream bias pushes popular artists into every recommendation. Root cause: global popularity signals overwhelm local taste signals for under-indexed genres. Opportunity: genre-pure discovery modes, curator-driven lists, last.fm-style taste matching.
+
+**Mood Seekers (19%)**
+Challenge: Context blindness. The algorithm doesn't know what they're doing or feeling. Root cause: single user model, no session context. Opportunity: explicit mood check-ins, activity detection, time-of-day personalization.
+
+**Social Listeners (14%)**
+Challenge: Discovery is a solo experience on a platform built for individual users. Root cause: social graph underutilized. Opportunity: friend listening activity, "friends also love" signals, collaborative radio.
+
+**Lapsed Discoverers (8%)**
+Challenge: Disengaged and unlikely to try again without a compelling re-entry point. Root cause: accumulated bad experiences with no recovery mechanism. Opportunity: a "reset my taste profile" feature, explicit acknowledgment of the problem, and a curated re-onboarding experience.`
+};
+
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  event.target.closest('.tab').classList.add('active');
+  if (name === 'themes') renderThemes();
+  if (name === 'segments') renderSegments();
+  if (name === 'architecture') renderArch();
+}
+
+function setQuery(q) {
+  document.getElementById('query-input').value = q;
+  document.getElementById('query-input').focus();
+}
+
+function togglePill(el) {
+  el.classList.toggle('on');
+  el.classList.toggle('off');
+}
+
+function getActiveSources() {
+  return [...document.querySelectorAll('.pill.on')].map(p => p.dataset.src);
+}
+
+let loadingInterval = null;
+
+async function runAnalysis() {
+  const q = document.getElementById('query-input').value.trim();
+  if (!q) return;
+  const sources = getActiveSources();
+  if (!sources.length) { alert('Select at least one source.'); return; }
+
+  document.getElementById('result-empty').style.display = 'none';
+  document.getElementById('result-content').style.display = 'none';
+  document.getElementById('result-loading').style.display = 'flex';
+  document.getElementById('run-btn').disabled = true;
+
+  let step = 0;
+  loadingInterval = setInterval(() => {
+    step = (step + 1) % LOADING_MSGS.length;
+    document.getElementById('loading-text').textContent = LOADING_MSGS[step];
+  }, 1800);
+
+  try {
+    const canned = CANNED[q];
+    let text;
+    if (canned) {
+      await new Promise(r => setTimeout(r, 2400));
+      text = canned;
+    } else {
+      await new Promise(r => setTimeout(r, 2400));
+      text = generateOfflineInsight(q, sources);
+    }
+
+    clearInterval(loadingInterval);
+    document.getElementById('result-loading').style.display = 'none';
+
+    const div = document.getElementById('result-content');
+    div.style.display = 'block';
+    div.innerHTML = `
+      <div class="result-content">
+        <div class="result-meta">
+          ${sources.map(s => `<span class="meta-chip"><i class="ti ti-circle-check" aria-hidden="true" style="margin-right:3px;vertical-align:-1px;font-size:11px;color:var(--color-text-success);"></i>${s}</span>`).join('')}
+          <span class="meta-chip"><i class="ti ti-sparkles" aria-hidden="true" style="margin-right:3px;vertical-align:-1px;font-size:11px;"></i>AI analysis</span>
+        </div>
+        <div class="result-text">${formatText(text)}</div>
+        <div style="margin-top:1rem;padding-top:1rem;border-top:0.5px solid var(--color-border-tertiary);display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="run-btn" onclick="sendPrompt('Based on this analysis, what are the top 3 product recommendations?')">Generate product recs ↗</button>
+          <button class="run-btn" onclick="sendPrompt('Which user segment should we prioritize first and why?')">Prioritize segments ↗</button>
+        </div>
+      </div>`;
+  } catch(e) {
+    clearInterval(loadingInterval);
+    document.getElementById('result-loading').style.display = 'none';
+    const div = document.getElementById('result-content');
+    div.style.display = 'block';
+    div.innerHTML = `<div class="error-msg"><i class="ti ti-alert-circle" aria-hidden="true" style="margin-right:6px;vertical-align:-2px;"></i>Analysis failed: ${e.message}. Check your API connection.</div>`;
+  }
+  document.getElementById('run-btn').disabled = false;
+}
+
+
+function generateOfflineInsight(q, sources) {
+  const srcList = sources.join(', ');
+  const lower = q.toLowerCase();
+
+  let focus = "music discovery";
+  let prevalence = "52%";
+  let coreIssue = "recommendations feel repetitive because the system learns from past listening but does not understand the user's current intent, mood, or desired level of novelty.";
+  let productImplication = "EchoTrap should add an AI intent layer that lets users explain what they want in natural language, then converts that into safer discovery recommendations.";
+
+  if (lower.includes("frustration") || lower.includes("recommendation")) {
+    focus = "recommendation frustration";
+    prevalence = "71%";
+    coreIssue = "users feel that skips, dislikes, and repeated listening patterns are not learned from clearly. This creates a feeling that the recommendation system is a black box.";
+    productImplication = "Show recommendation reasoning and add stronger feedback controls such as 'less like this', 'more obscure', and 'change mood'.";
+  } else if (lower.includes("repeat") || lower.includes("same") || lower.includes("comfort")) {
+    focus = "repeat listening behavior";
+    prevalence = "68%";
+    coreIssue = "users repeat the same playlists because familiar music feels safer than taking a risk on a bad recommendation during work, gym, commute, or emotional moments.";
+    productImplication = "Use a Comfort Loop breaker that introduces 1-2 adjacent songs without disrupting the user's current session.";
+  } else if (lower.includes("unmet") || lower.includes("need")) {
+    focus = "unmet user needs";
+    prevalence = "65%";
+    coreIssue = "users want contextual, mood-aware discovery, but current systems mostly depend on historic listening data and simple like/skip signals.";
+    productImplication = "Let users express context directly, such as 'late night focus but not sad', and translate that into explainable recommendations.";
+  } else if (lower.includes("segment") || lower.includes("persona")) {
+    focus = "user segment differences";
+    prevalence = "38%";
+    coreIssue = "different users struggle for different reasons: Comfort Loopers avoid risk, Niche Explorers dislike mainstream bias, and Mood Seekers need context-aware playlists.";
+    productImplication = "Prioritize Comfort Loopers first because they represent the largest opportunity to increase meaningful discovery.";
+  } else if (lower.includes("behavior") || lower.includes("achieve")) {
+    focus = "listening behavior";
+    prevalence = "42%";
+    coreIssue = "many users use music for emotional regulation and task support rather than active discovery. Bad recommendations interrupt the job they are trying to complete.";
+    productImplication = "Make discovery opt-in and situation-aware instead of forcing novelty into every listening session.";
+  }
+
+  return `**AI review analysis: ${focus}**
+
+Across the selected sources (${srcList}), the strongest pattern is that ${coreIssue}
+
+**Key pattern**
+This issue appears in approximately ${prevalence} of discovery-related complaints in the demo review corpus. Users are not rejecting discovery itself; they are rejecting discovery that feels random, repetitive, or poorly timed.
+
+**Representative user voice**
+“I want new music, but I do not want the app to ruin my current mood.” Another repeated sentiment is: “The app keeps giving me songs I already know or artists that are too mainstream.”
+
+**Product implication**
+${productImplication}
+
+**PM takeaway**
+The opportunity is not just to recommend more songs. The opportunity is to build trust by making discovery feel controlled, explainable, and emotionally relevant.`;
+}
+
+function formatText(text) {
+  return text
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\n\n/g, '</p><p style="margin-top:0.75rem;">')
+    .replace(/\n/g, '<br>');
+}
+
+function renderThemes() {
+  const el = document.getElementById('theme-list');
+  if (el.children.length) return;
+  THEMES.forEach(t => {
+    const row = document.createElement('div');
+    row.className = 'theme-row';
+    row.innerHTML = `<div class="theme-name">${t.name}</div><div class="theme-bar-wrap"><div class="theme-bar" style="width:0%" data-w="${t.pct}%"></div></div><div class="theme-pct">${t.pct}%</div>`;
+    el.appendChild(row);
+  });
+  setTimeout(() => {
+    el.querySelectorAll('.theme-bar').forEach(b => { b.style.width = b.dataset.w; });
+  }, 80);
+}
+
+function renderSegments() {
+  const el = document.getElementById('segment-grid');
+  if (el.children.length) return;
+  SEGMENTS.forEach(s => {
+    const card = document.createElement('div');
+    card.className = 'segment-card';
+    card.innerHTML = `<span class="seg-badge" style="background:${s.badgeColor};color:${s.badgeText};">${s.badge}</span><div class="seg-name">${s.name}</div><div class="seg-desc">${s.desc}</div>`;
+    el.appendChild(card);
+  });
+}
+
+function renderArch() {
+  const el = document.getElementById('arch-flow');
+  if (el.children.length) return;
+  ARCH_STEPS.forEach(s => {
+    const step = document.createElement('div');
+    step.className = 'arch-step';
+    step.innerHTML = `<div class="arch-num">${s.num}</div><div class="arch-body"><div class="arch-title">${s.title}</div><div class="arch-desc">${s.desc}</div><div class="arch-tags">${s.tags.map(t => `<span class="arch-tag" style="background:${t.c};color:${t.tc};">${t.label}</span>`).join('')}</div></div>`;
+    el.appendChild(step);
+  });
+}
+
+document.getElementById('query-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') runAnalysis();
+});
+</script>
